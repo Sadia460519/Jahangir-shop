@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dad's Shop</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f5f5f3;
+    --bg-tertiary: #efefec;
+    --text-primary: #1a1a18;
+    --text-secondary: #6b6b67;
+    --border: rgba(0,0,0,0.12);
+    --border-med: rgba(0,0,0,0.2);
+    --info-bg: #e6f1fb;
+    --info-text: #185FA5;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-primary: #1e1e1c;
+      --bg-secondary: #2a2a28;
+      --bg-tertiary: #141412;
+      --text-primary: #f0f0ec;
+      --text-secondary: #9a9a96;
+      --border: rgba(255,255,255,0.12);
+      --border-med: rgba(255,255,255,0.22);
+      --info-bg: #0c2d4a;
+      --info-text: #85B7EB;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    min-height: 100vh;
+  }
+
+  .app { max-width: 680px; margin: 0 auto; padding: 1rem; }
+
+  .header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 1.25rem 0 1.5rem;
+  }
+  .header-icon {
+    width: 40px; height: 40px;
+    background: var(--info-bg);
+    border-radius: var(--radius-md);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .header h1 { font-size: 20px; font-weight: 600; }
+  .header p { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+
+  .tabs {
+    display: flex; gap: 4px;
+    background: var(--bg-secondary);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 4px;
+    margin-bottom: 1.5rem;
+  }
+  .tab {
+    flex: 1; padding: 8px 4px;
+    border: none; background: transparent;
+    border-radius: var(--radius-md);
+    cursor: pointer; font-size: 13px;
+    color: var(--text-secondary);
+    display: flex; align-items: center;
+    justify-content: center; gap: 5px;
+    transition: all 0.15s;
+  }
+  .tab.active {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-weight: 500;
+    border: 0.5px solid var(--border);
+  }
+  .tab:hover:not(.active) { color: var(--text-primary); }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .card {
+    background: var(--bg-primary);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px; margin-bottom: 1rem;
+  }
+  .stat {
+    background: var(--bg-secondary);
+    border-radius: var(--radius-md);
+    padding: 0.75rem 1rem;
+  }
+  .stat-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+  .stat-value { font-size: 20px; font-weight: 600; }
+  .stat-value.green { color: #1D9E75; }
+  .stat-value.amber { color: #BA7517; }
+
+  .section-title {
+    font-size: 11px; font-weight: 600;
+    margin-bottom: 0.75rem;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .item-row {
+    display: flex; align-items: center;
+    gap: 10px; padding: 10px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .item-row:last-child { border-bottom: none; }
+  .item-name { font-size: 14px; font-weight: 500; }
+  .item-meta { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+  .item-price { font-size: 14px; font-weight: 500; min-width: 70px; text-align: right; }
+  .item-stock {
+    font-size: 12px; padding: 3px 8px;
+    border-radius: 20px; font-weight: 500;
+    white-space: nowrap;
+  }
+  .stock-ok { background: #EAF3DE; color: #3B6D11; }
+  .stock-low { background: #FAEEDA; color: #854F0B; }
+  .stock-out { background: #FCEBEB; color: #A32D2D; }
+
+  .btn {
+    padding: 8px 14px;
+    border-radius: var(--radius-md);
+    border: 0.5px solid var(--border-med);
+    background: transparent;
+    cursor: pointer; font-size: 13px;
+    color: var(--text-primary);
+    display: inline-flex; align-items: center;
+    gap: 5px; transition: all 0.15s;
+  }
+  .btn:hover { background: var(--bg-secondary); }
+  .btn:active { transform: scale(0.97); }
+  .btn.primary {
+    background: var(--info-bg);
+    color: var(--info-text);
+    border-color: transparent;
+  }
+  .btn.primary:hover { opacity: 0.85; }
+  .btn.danger { color: #A32D2D; }
+  .btn.small { padding: 4px 10px; font-size: 12px; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px; margin-bottom: 12px;
+  }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 12px; color: var(--text-secondary); }
+  input, select {
+    width: 100%; padding: 8px 10px;
+    border: 0.5px solid var(--border-med);
+    border-radius: var(--radius-md);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-size: 14px;
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: #185FA5;
+    box-shadow: 0 0 0 3px rgba(24,95,165,0.12);
+  }
+
+  .camera-area {
+    border: 1.5px dashed var(--border-med);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem; text-align: center;
+    margin-bottom: 1rem; min-height: 160px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 10px; position: relative; overflow: hidden;
+  }
+  .camera-area video, .camera-area canvas { display: none; max-width: 100%; border-radius: var(--radius-md); }
+  .camera-area.active video { display: block; width: 100%; }
+  .camera-area.captured canvas { display: block; width: 100%; }
+
+  .scan-result {
+    background: var(--bg-secondary);
+    border-radius: var(--radius-md);
+    padding: 0.75rem 1rem; font-size: 14px;
+    margin-top: 8px; width: 100%; text-align: left;
+  }
+  .scan-numbers { font-size: 22px; font-weight: 600; color: #185FA5; letter-spacing: 0.05em; }
+  .scan-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+
+  .sale-row {
+    display: flex; align-items: center;
+    gap: 8px; padding: 10px 0;
+    border-bottom: 0.5px solid var(--border);
+    font-size: 14px;
+  }
+  .sale-row:last-child { border-bottom: none; }
+  .sale-time { font-size: 12px; color: var(--text-secondary); min-width: 90px; }
+  .sale-amount { font-weight: 500; }
+
+  .empty-state {
+    text-align: center; padding: 2rem;
+    color: var(--text-secondary); font-size: 14px;
+  }
+
+  .scanning-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.55);
+    display: flex; align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-lg);
+    color: white; font-size: 14px; gap: 8px;
+  }
+
+  @media (max-width: 420px) {
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    .form-group.full { grid-column: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="header-icon">
+      <i class="ti ti-building-store" style="font-size:22px;color:#185FA5"></i>
+    </div>
+    <div>
+      <h1>Dad's Shop</h1>
+      <p>Stock &amp; sales tracker</p>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('dashboard')"><i class="ti ti-layout-dashboard"></i> Dashboard</button>
+    <button class="tab" onclick="switchTab('inventory')"><i class="ti ti-package"></i> Stock</button>
+    <button class="tab" onclick="switchTab('scanner')"><i class="ti ti-camera"></i> Scan</button>
+    <button class="tab" onclick="switchTab('sales')"><i class="ti ti-receipt"></i> Sales</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="section active" id="tab-dashboard">
+    <div class="stats-grid">
+      <div class="stat">
+        <div class="stat-label">Items in stock</div>
+        <div class="stat-value" id="stat-items">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Today's sales</div>
+        <div class="stat-value green" id="stat-sales">৳0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Low / out of stock</div>
+        <div class="stat-value amber" id="stat-low">0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Low stock alerts</div>
+      <div id="low-stock-list"><div class="empty-state">All items are well-stocked ✓</div></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Recent sales</div>
+      <div id="recent-sales-list"><div class="empty-state">No sales recorded yet</div></div>
+    </div>
+  </div>
+
+  <!-- INVENTORY -->
+  <div class="section" id="tab-inventory">
+    <div class="card">
+      <div class="section-title">Add new item</div>
+      <div class="form-row">
+        <div class="form-group full">
+          <label>Item name</label>
+          <input type="text" id="inv-name" placeholder="e.g. Rice 1kg" />
+        </div>
+        <div class="form-group">
+          <label>Price (৳)</label>
+          <input type="number" id="inv-price" placeholder="0" min="0" />
+        </div>
+        <div class="form-group">
+          <label>Quantity</label>
+          <input type="number" id="inv-qty" placeholder="0" min="0" />
+        </div>
+        <div class="form-group">
+          <label>Low stock alert at</label>
+          <input type="number" id="inv-low" placeholder="5" min="0" />
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select id="inv-cat">
+            <option>Food &amp; Drinks</option>
+            <option>Household</option>
+            <option>Personal Care</option>
+            <option>Snacks</option>
+            <option>Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="addItem()"><i class="ti ti-plus"></i> Add item</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">All items</div>
+      <div id="inventory-list"><div class="empty-state">No items added yet</div></div>
+    </div>
+  </div>
+
+  <!-- SCANNER -->
+  <div class="section" id="tab-scanner">
+    <div class="card">
+      <div class="section-title">Camera — read price tags &amp; numbers</div>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:1rem;">
+        Point the camera at a price tag or label. The app will extract any numbers it sees.
+      </p>
+
+      <div class="camera-area" id="camera-area">
+        <video id="cam-video" autoplay playsinline></video>
+        <canvas id="cam-canvas"></canvas>
+        <div id="cam-placeholder" style="display:flex;flex-direction:column;align-items:center;gap:8px">
+          <i class="ti ti-camera-off" style="font-size:36px;color:var(--text-secondary)"></i>
+          <span style="font-size:13px;color:var(--text-secondary)">Camera is off</span>
+        </div>
+        <div class="scanning-overlay" id="scanning-overlay" style="display:none">
+          <i class="ti ti-loader" style="font-size:20px"></i> Reading numbers…
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-bottom:1rem">
+        <button class="btn primary" id="btn-cam" onclick="toggleCamera()">
+          <i class="ti ti-camera"></i> Start camera
+        </button>
+        <button class="btn" id="btn-snap" onclick="snapAndScan()" style="display:none">
+          <i class="ti ti-scan"></i> Scan now
+        </button>
+        <button class="btn" onclick="document.getElementById('file-upload').click()">
+          <i class="ti ti-upload"></i> Upload photo
+        </button>
+        <input type="file" id="file-upload" accept="image/*" style="display:none" onchange="handleFileUpload(event)" />
+      </div>
+
+      <div id="scan-result-area" style="display:none">
+        <div class="scan-result">
+          <div class="scan-label">Numbers found:</div>
+          <div class="scan-numbers" id="scan-numbers">—</div>
+          <div style="font-size:12px;color:var(--text-secondary);margin-top:6px" id="scan-raw"></div>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <span style="font-size:13px;color:var(--text-secondary)">Use as price:</span>
+          <div id="price-suggestions" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="quick-sale-card" style="display:none">
+      <div class="section-title">Record quick sale from scan</div>
+      <div class="form-row">
+        <div class="form-group full">
+          <label>Item description</label>
+          <input type="text" id="qs-name" placeholder="e.g. Rice 1kg" />
+        </div>
+        <div class="form-group">
+          <label>Amount (৳)</label>
+          <input type="number" id="qs-price" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label>Qty sold</label>
+          <input type="number" id="qs-qty" placeholder="1" min="1" value="1" />
+        </div>
+      </div>
+      <button class="btn primary" onclick="recordQuickSale()">
+        <i class="ti ti-check"></i> Record sale
+      </button>
+    </div>
+  </div>
+
+  <!-- SALES -->
+  <div class="section" id="tab-sales">
+    <div class="card">
+      <div class="section-title">Record a sale</div>
+      <div class="form-row">
+        <div class="form-group full">
+          <label>Select item from stock</label>
+          <select id="sale-item-select" onchange="fillSalePrice()">
+            <option value="">— choose item —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Unit price (৳)</label>
+          <input type="number" id="sale-price" placeholder="0" oninput="updateSaleTotal()" />
+        </div>
+        <div class="form-group">
+          <label>Qty sold</label>
+          <input type="number" id="sale-qty" placeholder="1" min="1" value="1" oninput="updateSaleTotal()" />
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+        <span style="font-size:13px;color:var(--text-secondary)">Total:</span>
+        <span style="font-size:18px;font-weight:600" id="sale-total">৳0</span>
+      </div>
+      <button class="btn primary" onclick="recordSale()">
+        <i class="ti ti-check"></i> Record sale
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Sales history</div>
+      <div id="sales-history-list"><div class="empty-state">No sales recorded yet</div></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let inventory = JSON.parse(localStorage.getItem('shop_inventory') || '[]');
+  let sales = JSON.parse(localStorage.getItem('shop_sales') || '[]');
+  let camStream = null;
+  let isCameraOn = false;
+
+  function save() {
+    localStorage.setItem('shop_inventory', JSON.stringify(inventory));
+    localStorage.setItem('shop_sales', JSON.stringify(sales));
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    const tabs = ['dashboard', 'inventory', 'scanner', 'sales'];
+    document.querySelectorAll('.tab')[tabs.indexOf(tab)].classList.add('active');
+    if (tab === 'dashboard') renderDashboard();
+    if (tab === 'inventory') renderInventory();
+    if (tab === 'sales') renderSales();
+  }
+
+  function addItem() {
+    const name = document.getElementById('inv-name').value.trim();
+    const price = parseFloat(document.getElementById('inv-price').value) || 0;
+    const qty = parseInt(document.getElementById('inv-qty').value) || 0;
+    const low = parseInt(document.getElementById('inv-low').value) || 5;
+    const cat = document.getElementById('inv-cat').value;
+    if (!name) { alert('Please enter an item name.'); return; }
+    inventory.push({ id: Date.now(), name, price, qty, low, cat });
+    save();
+    document.getElementById('inv-name').value = '';
+    document.getElementById('inv-price').value = '';
+    document.getElementById('inv-qty').value = '';
+    renderInventory();
+    updateSaleSelect();
+  }
+
+  function updateQty(id, delta) {
+    const item = inventory.find(i => i.id === id);
+    if (item) { item.qty = Math.max(0, item.qty + delta); save(); renderInventory(); renderDashboard(); }
+  }
+
+  function deleteItem(id) {
+    if (confirm('Remove this item from stock?')) {
+      inventory = inventory.filter(i => i.id !== id);
+      save(); renderInventory(); renderDashboard();
+    }
+  }
+
+  function renderInventory() {
+    const el = document.getElementById('inventory-list');
+    if (!inventory.length) { el.innerHTML = '<div class="empty-state">No items added yet</div>'; return; }
+    el.innerHTML = inventory.map(item => {
+      const status = item.qty === 0 ? 'stock-out' : item.qty <= item.low ? 'stock-low' : 'stock-ok';
+      const label = item.qty === 0 ? 'Out' : item.qty <= item.low ? 'Low: ' + item.qty : 'OK: ' + item.qty;
+      return `<div class="item-row">
+        <div style="flex:1">
+          <div class="item-name">${item.name}</div>
+          <div class="item-meta">${item.cat}</div>
+        </div>
+        <span class="item-stock ${status}">${label}</span>
+        <div class="item-price">৳${item.price.toLocaleString()}</div>
+        <div style="display:flex;gap:4px">
+          <button class="btn small" onclick="updateQty(${item.id}, 1)">+</button>
+          <button class="btn small" onclick="updateQty(${item.id}, -1)">−</button>
+          <button class="btn small danger" onclick="deleteItem(${item.id})"><i class="ti ti-trash" style="font-size:13px"></i></button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderDashboard() {
+    document.getElementById('stat-items').textContent = inventory.length;
+    const today = new Date().toDateString();
+    const todaySales = sales
+      .filter(s => new Date(s.time).toDateString() === today)
+      .reduce((a, s) => a + s.total, 0);
+    document.getElementById('stat-sales').textContent = '৳' + todaySales.toLocaleString();
+    const alerts = inventory.filter(i => i.qty <= i.low);
+    document.getElementById('stat-low').textContent = alerts.length;
+
+    const lowEl = document.getElementById('low-stock-list');
+    if (!alerts.length) {
+      lowEl.innerHTML = '<div class="empty-state">All items are well-stocked ✓</div>';
+    } else {
+      lowEl.innerHTML = alerts.map(i => `
+        <div class="item-row">
+          <div style="flex:1"><div class="item-name">${i.name}</div></div>
+          <span class="item-stock ${i.qty === 0 ? 'stock-out' : 'stock-low'}">
+            ${i.qty === 0 ? 'Out of stock' : 'Low: ' + i.qty}
+          </span>
+        </div>`).join('');
+    }
+
+    const recentEl = document.getElementById('recent-sales-list');
+    const recent = [...sales].reverse().slice(0, 5);
+    if (!recent.length) {
+      recentEl.innerHTML = '<div class="empty-state">No sales recorded yet</div>';
+    } else {
+      recentEl.innerHTML = recent.map(s => `
+        <div class="sale-row">
+          <span class="sale-time">${new Date(s.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+          <span style="flex:1">${s.name} ×${s.qty}</span>
+          <span class="sale-amount">৳${s.total.toLocaleString()}</span>
+        </div>`).join('');
+    }
+  }
+
+  function updateSaleSelect() {
+    const sel = document.getElementById('sale-item-select');
+    const val = sel.value;
+    sel.innerHTML = '<option value="">— choose item —</option>' +
+      inventory.map(i => `<option value="${i.id}">${i.name} (৳${i.price})</option>`).join('');
+    sel.value = val;
+  }
+
+  function fillSalePrice() {
+    const id = parseInt(document.getElementById('sale-item-select').value);
+    const item = inventory.find(i => i.id === id);
+    if (item) document.getElementById('sale-price').value = item.price;
+    updateSaleTotal();
+  }
+
+  function updateSaleTotal() {
+    const p = parseFloat(document.getElementById('sale-price').value) || 0;
+    const q = parseInt(document.getElementById('sale-qty').value) || 1;
+    document.getElementById('sale-total').textContent = '৳' + (p * q).toLocaleString();
+  }
+
+  function recordSale() {
+    const id = parseInt(document.getElementById('sale-item-select').value);
+    const item = inventory.find(i => i.id === id);
+    const price = parseFloat(document.getElementById('sale-price').value) || 0;
+    const qty = parseInt(document.getElementById('sale-qty').value) || 1;
+    if (!item) { alert('Please select an item.'); return; }
+    if (price <= 0) { alert('Please enter a price.'); return; }
+    item.qty = Math.max(0, item.qty - qty);
+    sales.push({ id: Date.now(), name: item.name, qty, price, total: price * qty, time: Date.now() });
+    save();
+    renderSales();
+    renderDashboard();
+    document.getElementById('sale-item-select').value = '';
+    document.getElementById('sale-price').value = '';
+    document.getElementById('sale-qty').value = '1';
+    document.getElementById('sale-total').textContent = '৳0';
+  }
+
+  function recordQuickSale() {
+    const name = document.getElementById('qs-name').value.trim() || 'Unnamed item';
+    const price = parseFloat(document.getElementById('qs-price').value) || 0;
+    const qty = parseInt(document.getElementById('qs-qty').value) || 1;
+    if (price <= 0) { alert('Please enter a price.'); return; }
+    sales.push({ id: Date.now(), name, qty, price, total: price * qty, time: Date.now() });
+    save();
+    alert('Sale recorded: ৳' + (price * qty).toLocaleString());
+    document.getElementById('qs-name').value = '';
+    document.getElementById('qs-price').value = '';
+    document.getElementById('qs-qty').value = '1';
+  }
+
+  function renderSales() {
+    updateSaleSelect();
+    const el = document.getElementById('sales-history-list');
+    if (!sales.length) { el.innerHTML = '<div class="empty-state">No sales recorded yet</div>'; return; }
+    el.innerHTML = [...sales].reverse().map(s => `
+      <div class="sale-row">
+        <span class="sale-time">
+          ${new Date(s.time).toLocaleDateString([], { month: 'short', day: 'numeric' })}
+          ${new Date(s.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+        </span>
+        <span style="flex:1">${s.name} ×${s.qty}</span>
+        <span class="sale-amount">৳${s.total.toLocaleString()}</span>
+      </div>`).join('');
+  }
+
+  async function toggleCamera() {
+    if (isCameraOn) {
+      if (camStream) camStream.getTracks().forEach(t => t.stop());
+      camStream = null; isCameraOn = false;
+      document.getElementById('camera-area').className = 'camera-area';
+      document.getElementById('cam-placeholder').style.display = 'flex';
+      document.getElementById('btn-cam').innerHTML = '<i class="ti ti-camera"></i> Start camera';
+      document.getElementById('btn-snap').style.display = 'none';
+    } else {
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        document.getElementById('cam-video').srcObject = camStream;
+        document.getElementById('camera-area').className = 'camera-area active';
+        document.getElementById('cam-placeholder').style.display = 'none';
+        isCameraOn = true;
+        document.getElementById('btn-cam').innerHTML = '<i class="ti ti-camera-off"></i> Stop camera';
+        document.getElementById('btn-snap').style.display = 'inline-flex';
+      } catch (e) {
+        alert('Could not access camera. Please allow camera permission, or use "Upload photo" instead.');
+      }
+    }
+  }
+
+  function snapAndScan() {
+    const video = document.getElementById('cam-video');
+    const canvas = document.getElementById('cam-canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    runOCR(canvas.toDataURL('image/png'));
+  }
+
+  function handleFileUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => runOCR(ev.target.result);
+    reader.readAsDataURL(file);
+  }
+
+  async function runOCR(imgData) {
+    document.getElementById('scanning-overlay').style.display = 'flex';
+    document.getElementById('scan-result-area').style.display = 'none';
+    try {
+      const result = await Tesseract.recognize(imgData, 'eng', { logger: () => {} });
+      const text = result.data.text;
+      const numbers = text.match(/\d[\d,.]*/g) || [];
+      const cleanNums = [...new Set(numbers.map(n => n.replace(/,/g, '')).filter(n => n.length > 0))];
+      document.getElementById('scan-numbers').textContent = cleanNums.length ? cleanNums.join('  •  ') : 'No numbers found';
+      document.getElementById('scan-raw').textContent = 'Full text: ' + text.replace(/\n/g, ' ').trim().slice(0, 120);
+      document.getElementById('scan-result-area').style.display = 'block';
+      const sugg = document.getElementById('price-suggestions');
+      sugg.innerHTML = cleanNums.slice(0, 5).map(n =>
+        `<button class="btn small" onclick="usePrice('${n}')">${n}</button>`
+      ).join('');
+      document.getElementById('quick-sale-card').style.display = 'block';
+    } catch (e) {
+      alert('Could not read the image. Try a clearer photo with better lighting.');
+    }
+    document.getElementById('scanning-overlay').style.display = 'none';
+  }
+
+  function usePrice(n) {
+    document.getElementById('qs-price').value = n;
+    document.getElementById('quick-sale-card').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  renderDashboard();
+  updateSaleSelect();
+</script>
+</body>
+</html>
